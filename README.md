@@ -1,9 +1,11 @@
 # Student Management REST API
 
+[![CI](https://github.com/ABDULAZIZBERKET/student-management-api/actions/workflows/ci.yml/badge.svg)](https://github.com/ABDULAZIZBERKET/student-management-api/actions/workflows/ci.yml)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4)](https://learn.microsoft.com/en-us/aspnet/core/)
 [![JWT Auth](https://img.shields.io/badge/Auth-JWT%20Bearer-000000?logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
 [![Swagger](https://img.shields.io/badge/Docs-Swagger%20%2F%20OpenAPI-85EA2D?logo=swagger&logoColor=black)](https://swagger.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active%20Development-blue)](#roadmap)
 
 A clean, security-focused **ASP.NET Core 8 REST API** for managing student records with **JWT Bearer authentication**, **BCrypt password hashing**, **Role-Based Access Control (RBAC)**, **resource-level ownership enforcement**, and interactive **Swagger / OpenAPI** documentation.
