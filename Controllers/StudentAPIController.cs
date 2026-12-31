@@ -4,19 +4,27 @@ using StudentApi.DataSimulation;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace StudentApi.Controllers 
 {
     [ApiController] // Marks the class as a Web API controller with enhanced features.
     [Authorize]
-  //  [Route("[controller]")] // Sets the route for this controller to "students", based on the controller name.
+    //  [Route("[controller]")] // Sets the route for this controller to "students", based on the controller name.
     [Route("api/Students")]
 
     public class StudentsController : ControllerBase // Declare the controller class inheriting from ControllerBase.
     {
 
-        [Authorize(Roles ="Admin")]
-        [HttpGet("All", Name ="GetAllStudents")] // Marks this method to respond to HTTP GET requests.
+        private readonly ILogger<StudentsController> _Logger;
+        public StudentsController(ILogger<StudentsController> logger)
+        {
+            _Logger = logger;
+        }
+
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("All", Name = "GetAllStudents")] // Marks this method to respond to HTTP GET requests.
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -25,7 +33,7 @@ namespace StudentApi.Controllers
         {
             //StudentDataSimulation.StudentsList.Clear();
 
-            if (StudentDataSimulation.StudentsList.Count == 0) 
+            if (StudentDataSimulation.StudentsList.Count == 0)
             {
                 return NotFound("No Students Found!");
             }
@@ -33,7 +41,7 @@ namespace StudentApi.Controllers
         }
 
         [AllowAnonymous]
-        [HttpGet("Passed",Name = "GetPassedStudents")]
+        [HttpGet("Passed", Name = "GetPassedStudents")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
 
@@ -61,7 +69,7 @@ namespace StudentApi.Controllers
         public ActionResult<double> GetAverageGrade()
         {
 
-         //   StudentDataSimulation.StudentsList.Clear();
+            //   StudentDataSimulation.StudentsList.Clear();
 
             if (StudentDataSimulation.StudentsList.Count == 0)
             {
@@ -79,30 +87,28 @@ namespace StudentApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
 
-        public ActionResult<Student> GetStudentById(int id)
+        public async Task<ActionResult<Student>> GetStudentById(int id,
+            [FromServices] IAuthorizationService authorizationService)
         {
 
             if (id < 1)
                 return BadRequest($"Not accepted ID {id}");
-            
-            
-            var student = StudentDataSimulation.StudentsList.FirstOrDefault(s => s.Id == id);
+
+
+
+
+            var Authorizationresult = 
+                await authorizationService.AuthorizeAsync(User, id, "StudentOwnerOrAdmin");
+
+
+
+            if (!Authorizationresult.Succeeded)
+                return Forbid();
+
+            var student = DataSimulation.StudentDataSimulation.StudentsList.FirstOrDefault(n => n.Id == id);
 
             if (student == null)
                 return NotFound($"Student with ID {id} not found.");
-
-            var UserID = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-
-            var UserRole = User.FindFirstValue(ClaimTypes.Role);
-
-            int AuthenticatedStudentId = int.Parse(UserID);
-
-            bool isAdmin = UserRole == "Admin";
-
-
-            if (!isAdmin && AuthenticatedStudentId != id)
-                return Forbid();
 
             return Ok(student);
         }
@@ -139,17 +145,33 @@ namespace StudentApi.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public ActionResult DeleteStudent(int id)
         {
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "UnKnown";
+
+            var AdminId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
             if (id < 1)
             {
+                _Logger.LogWarning(
+       "Admin action blocked (invalid id). AdminId={AdminId}, Action=DeleteStudent, TargetId={TargetId}, IP={IP}",
+       AdminId,
+       id,
+       ip
+   );
                 return BadRequest($"Not accepted ID {id}");
             }
-
+            
             var student = StudentDataSimulation.StudentsList.FirstOrDefault(s => s.Id == id);
             if (student == null)
             {
                 return NotFound($"Student with ID {id} not found.");
             }
 
+            _Logger.LogInformation(
+               "Admin Action Started, AdminID :{adminid}, Action= DeleteStudent,TargetID ={targetid},targetEmail ={targetEmail},IP={ip}",
+               AdminId,
+               student.Id,
+               student.Email,
+               ip
+               );
             StudentDataSimulation.StudentsList.Remove(student);
             return Ok($"Student with ID {id} has been deleted.");
         }
@@ -162,6 +184,9 @@ namespace StudentApi.Controllers
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public ActionResult<Student> UpdateStudent(int id, Student updatedStudent)
         {
+
+
+            
             if (id < 1 || updatedStudent == null || string.IsNullOrEmpty(updatedStudent.Name) || updatedStudent.Age < 0 || updatedStudent.Grade < 0)
             {
                 return BadRequest("Invalid student data.");
@@ -172,6 +197,8 @@ namespace StudentApi.Controllers
             {
                 return NotFound($"Student with ID {id} not found.");
             }
+
+           
 
             student.Name = updatedStudent.Name;
             student.Age = updatedStudent.Age;

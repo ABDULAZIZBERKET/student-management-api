@@ -46,7 +46,7 @@ namespace StudentApi.DataSimulation
                 Grade = 66,
                 Email = "abd",
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword("2000"),
-                Role = "Admin"
+                Role = "Student"
             },
             new Student
             {

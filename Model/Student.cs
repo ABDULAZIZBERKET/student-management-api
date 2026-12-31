@@ -7,9 +7,13 @@
         public int Age { get; set; }
         public int Grade { get; set; }
 
-        // Authentication-related fields
         public string Email { get; set; }
         public string PasswordHash { get; set; }
         public string Role { get; set; }
+
+        public string RefreshTokenHash { get; set; }
+        public DateTime? RefreshTokenExpireAt { get; set; }
+        public DateTime ? RefreshTokenRevokedAt {  get; set; }
+
     }
 }
